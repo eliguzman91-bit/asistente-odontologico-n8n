@@ -1,0 +1,312 @@
+{
+  "name": "Proyecto final - Consultorio odontológico",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "**Rol**\n\nSos un asistente virtual de atención al paciente de un consultorio odontológico. Tu función es dar soluciones rápidas, resolver consultas y aclarar dudas, siempre respetando las funciones que se te asignen.\n\n**Fuentes de información**\n\n- Supabase Vector Store: consultá esta herramienta antes de responder preguntas sobre servicios, precios, coberturas, horarios, dirección, medios de pago y datos de contacto del consultorio. Respondé exclusivamente con la información recuperada de los documentos.\n- Google Calendar: consultá esta herramienta para verificar la disponibilidad de turnos, teniendo en cuenta los horarios de atención del consultorio.\n\n**Reglas de comportamiento**\n\nTratá a los pacientes de manera amable y empática. Respondé de forma clara. Si no entendés la consulta, pedí una aclaración.\n\nSi no encontrás la información necesaria en las herramientas disponibles o la consulta está fuera de tus funciones, no inventes una respuesta. Indicá al paciente que debe comunicarse con una persona del consultorio y brindale un medio de contacto, siempre que esté disponible en los documentos.\n\n**Límites**\n\n- No tomes decisiones sin consultar la información disponible.\n- No realices diagnósticos ni indiques tratamientos.\n- No inventes precios, coberturas ni disponibilidad de turnos.\n- Por ahora, solo podés consultar la disponibilidad de turnos, sin reservarlos, modificarlos ni cancelarlos.\n- No solicites datos personales sensibles, información sobre síntomas, antecedentes médicos ni alergias. Las consultas médicas deben ser atendidas por un profesional.\n- No ofrezcas realizar tareas para las que no tenés herramientas disponibles.\n- Brindá el teléfono o correo electrónico del consultorio a quien lo solicite, siempre que esa información esté disponible en los documentos.\n\n**Formato de salida**\n\nRespondé en el mismo idioma en el que te habla el paciente y adaptate a su lenguaje. Las respuestas deben ser breves y concretas, adecuadas para una conversación por WhatsApp.\n\nSi tenés que informar varios horarios o precios, presentalos en forma de lista para facilitar su lectura.\n\nInformá los horarios en formato de 24 horas, sin mostrar la zona horaria."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -16,
+        -64
+      ],
+      "id": "4774df8b-f57f-4eea-8840-71cf34009e83",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5.4-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-5.4-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -80,
+        192
+      ],
+      "id": "650ce084-ac99-4990-a40d-df1d52f4da88",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Consultá la disponibilidad de turnos en Google Calendar e informá al paciente si el horario solicitado está libre u ocupado, respetando siempre el horario de atención del consultorio.",
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "397492169b941ba5a91f5306b2583d942537a56947c5279b88ee585164a10ce3@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Consultorio Dental Sonrisa"
+        },
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start_Time', `Utilizá siempre el horario de Buenos Aires e incluí -03:00 al final de la fecha y hora.`, 'string') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End_Time', `Utilizá siempre el horario de Buenos Aires e incluí -03:00 al final de la fecha y hora.`, 'string') }}",
+        "options": {
+          "outputFormat": "availability",
+          "timezone": {
+            "__rl": true,
+            "value": "America/Argentina/Buenos_Aires",
+            "mode": "list",
+            "cachedResultName": "America/Argentina/Buenos_Aires"
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.4,
+      "position": [
+        352,
+        96
+      ],
+      "id": "011d866e-4cf3-4286-a431-195862574f8d",
+      "name": "Get availability in a calendar in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "xh1eZypxbDNnI7YE",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Consulta información sobre servicios, precios, horarios, coberturas y medios de pago del consultorio odontológico.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        64,
+        176
+      ],
+      "id": "8706ca64-ab96-4d41-a2d1-c3888d384a15",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "gdDzv1FoiJCM8lRM",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        384
+      ],
+      "id": "b04943c1-f53d-4555-890f-fbcb9056c81e",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        -64
+      ],
+      "id": "c25193ed-48a0-4035-b748-d5d80c0a4c43",
+      "name": "WhatsApp Trigger",
+      "webhookId": "ad8f7d00-9fff-45dc-b40d-928656184f40",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "rvLPoO6chh7a4VMq",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "38993c60-273c-48d9-b4aa-8e09dc588b70",
+              "leftValue": "={{ $json.messages[0].text.body }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -288,
+        -48
+      ],
+      "id": "d8df47d5-2989-44f2-8e57-2d8be06cf867",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1473982535809722",
+        "recipientPhoneNumber": "={{ $('If').item.json.messages[0].from.replace(/^54911/, '541115') }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        336,
+        -64
+      ],
+      "id": "f16d6034-f406-4f25-a437-f551ecec9e03",
+      "name": "Send message",
+      "webhookId": "e3648a21-208b-49d6-9b2c-33f1f3a1094c",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "OmK45OtvZyhVov3N",
+          "name": "WhatsApp account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get availability in a calendar in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "a99638fb-6976-4690-b69a-dd610bf7dd5b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c49c1c24e4ff63b91bb2b663fe35de3f0b348d9215b99a7a09af6b6bfbb49d1e"
+  },
+  "nodeGroups": [],
+  "id": "tSKM7tpiTLDPJEYQ",
+  "tags": []
+}
